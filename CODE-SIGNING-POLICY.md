@@ -2,14 +2,14 @@
 
 ## Windows
 
-The Windows installer (`.msi`, also offered as `-msi.zip`), the portable `.zip` and the program in them
-(`aitrack.exe`) are not code-signed yet, so Windows SmartScreen may show "Unknown publisher" the first time (choose
+The Windows installer (`.msi`, offered inside `-msi.zip`) and the program in it (`aitrack.exe`) are not
+code-signed yet, so Windows SmartScreen may show "Unknown publisher" the first time (choose
 "Run anyway"). Check the download against `SHA256SUMS` (below) before you open it. This file will be updated when
 signing starts.
 
 ## macOS
 
-The macOS app (`.dmg` and `.zip`) is signed with an Apple Developer ID and notarized by Apple.
+The macOS app (`.dmg`) is signed with an Apple Developer ID and notarized by Apple.
 
 ## Linux
 
@@ -27,7 +27,7 @@ The `.deb` package is not signed. Check it against `SHA256SUMS` before you insta
 
 `SHA256SUMS` on the release lists the SHA-256 checksum of every file.
 
-- **Windows** (PowerShell): `Get-FileHash .\aiTrack-Setup-<version>-win-x64.msi -Algorithm SHA256`
+- **Windows** (PowerShell): `Get-FileHash .\aiTrack-Setup-<version>-win-x64-msi.zip -Algorithm SHA256`
 - **macOS**: `shasum -a 256 aiTrack-<version>-macos-arm64.dmg`
 - **Linux**: `sha256sum -c --ignore-missing SHA256SUMS`
 

@@ -61,7 +61,7 @@ when that tool is installed.
 > (at most every 30 minutes) to renew it, as the **Refresh** button in the header does. To keep Claude live without
 > the desktop app, sign in to Claude Code (run `claude`, then `/login`) so the usage-service fallback can work.
 
-Release status: you can download an installer, a portable zip, a Mac disk image or a Linux `.deb` (see
+Release status: you can download a Windows installer, a Mac disk image or a Linux `.deb` (see
 [section 3](#3-install-and-run)). aiTrack is released under the MIT License with the Commons Clause License Condition v1.0 (see
 `LICENSE`): you may use, copy, change and share it, but not sell it or a service whose value
 comes mainly from it.
@@ -88,27 +88,22 @@ are for Windows; the Mac steps are in [Install on a Mac](#install-on-a-mac) and 
 ### Download and install (Windows)
 
 Go to the **Releases** page of the repository (https://github.com/ai4coo/aiTrack/releases) and open the newest
-release (the one marked **Latest**). Releases marked "Pre-release" are early builds that change faster. Under **Assets** there are three files:
-
-- **`aiTrack-Setup-<version>-win-x64.msi`**: the installer. It installs aiTrack for all users in
-  `C:\Program Files\aiTrack`, adds Start menu and desktop shortcuts, and asks for administrator permission.
-  Double-click it, accept the license (MIT with the Commons Clause), pick the folder, and click **Install**. On the last page,
-  **Run after install?** is ticked: leave it ticked to start aiTrack at once.
-- **`aiTrack-Setup-<version>-win-x64-msi.zip`**: the same installer inside a zip, with this README (`README.md`, and
-  `README.pdf` to read offline), `LICENSE` and the pictures in `docs\img`. If your browser blocks the `.msi`
-  download, use this one: unzip it and double-click the `.msi` inside (it is the same file, same checksum).
-- **`aiTrack-<version>-win-x64.zip`**: the portable copy. Unzip it anywhere (for example your Documents folder) and
-  double-click `aitrack.exe`. It needs no installer and no administrator rights. It keeps its data in the same
-  `~/.aitrack` folder. The zip also holds `LICENSE`, `README.md` (with its pictures in `docs\img`) and `README.pdf`.
+release (the one marked **Latest**). Releases marked "Pre-release" are early builds that change faster. Under **Assets** the Windows file is
+**`aiTrack-Setup-<version>-win-x64-msi.zip`**: the installer inside a zip, with this README (`README.md`, and
+`README.pdf` to read offline), `LICENSE` and the pictures in `docs\img`. Unzip it and double-click
+`aiTrack-Setup-<version>-win-x64.msi`. It installs aiTrack for all users in `C:\Program Files\aiTrack`, adds Start
+menu and desktop shortcuts, and asks for administrator permission. Accept the license (MIT with the Commons Clause),
+pick the folder, and click **Install**. On the last page, **Run after install?** is ticked: leave it ticked to start
+aiTrack at once.
 
 **"Windows protected your PC" (SmartScreen).** These builds are not code-signed yet, so Windows shows the
-publisher as "Unknown". Windows may also show this for the zip's `aitrack.exe`. If you trust the download:
+publisher as "Unknown". If you trust the download:
 
 1. In the blue window, click **More info**.
 2. Click **Run anyway**.
 
 (For the MSI, the permission window then says "Unknown publisher"; click **Yes**.) Each release lists SHA256
-checksums in its notes. To compare: `Get-FileHash .\aiTrack-Setup-<version>-win-x64.msi` in PowerShell.
+checksums in its notes. To compare: `Get-FileHash .\aiTrack-Setup-<version>-win-x64-msi.zip` in PowerShell.
 
 **Windows Security may block the download.** In October 2026 Microsoft Defender began flagging the unsigned Windows
 downloads (and an installed copy) as `Trojan:Win32/Cloxer`. I believe this is a false positive: the same code built on
@@ -117,7 +112,7 @@ have reported it to Microsoft. Do not add an exclusion unless you have decided t
 Compare the SHA256 in the release notes with `Get-FileHash` before you run anything.
 
 **Update.** Run the newer MSI. It replaces the old version and keeps your settings. It refuses to install an older
-version over a newer one. For the zip, replace `aitrack.exe`.
+version over a newer one.
 
 **Install without prompts.** For a managed PC, from an administrator PowerShell:
 `msiexec /i aiTrack-Setup-<version>-win-x64.msi /qn`. A silent install never starts the program.
@@ -126,7 +121,7 @@ version over a newer one. For the zip, replace `aitrack.exe`.
 Control Panel > Programs). This removes the program, its shortcuts and the "Start with Windows" entry of the user who
 uninstalls. It **keeps your data** in `C:\Users\<you>\.aitrack` (history, settings). Delete that folder yourself if
 you want it gone. Another user of the same PC keeps their own "Start with Windows" entry until they turn that setting
-off. To remove the portable copy, delete its folder (and turn off **Start with Windows** first).
+off.
 
 **Start with Windows.** In Settings > General, turn on **Start with Windows**. aiTrack then starts when you sign in.
 It does this by adding a value named `aiTrack` under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`
@@ -137,7 +132,7 @@ that points at the exe you are running now. If you later move the exe, turn the 
 Apple silicon only (M1 and later).
 
 **Download.** Open the **Releases** page (https://github.com/ai4coo/aiTrack/releases)
-and download `aiTrack-<version>-macos-arm64.dmg` (or the `.zip` with the same app inside). Open the dmg and drag
+and download `aiTrack-<version>-macos-arm64.dmg`. Open the dmg and drag
 **aiTrack** to **Applications**.
 
 **First open.** The app is signed with an Apple Developer ID and notarized by Apple, so it opens normally.

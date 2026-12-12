@@ -218,6 +218,11 @@ also the Keychain item "Claude Code-credentials" (macOS may ask you to allow it)
 does not store it. Without that file (usual on a Mac, where Claude Code keeps its sign-in in the Keychain) the line is
 left out.
 
+**Per-model limits and extra usage.** When the usage reply lists weekly limits for single models (its `model_scoped`
+list, or the older Opus and Sonnet fields), the Weekly tooltip shows them under **By model**, each with its own reset
+time. If extra usage is on, the same tooltip shows "Extra usage  $3.20 of $50.00 · 6%": what you spent this month
+beyond the plan and your monthly cap (in your own currency when it is not dollars).
+
 **On Linux** the Claude desktop app keeps its sign-in in the system keyring (GNOME Keyring), so
 `~/.claude/.credentials.json` may be absent. That is normal: aiTrack then shows the last reading dimmed, or "no Claude
 data found", and never an error dialog. aiTrack never reads the keyring. If `aitrack --sources` says "usage entries found: 0", the reading falls
@@ -274,6 +279,27 @@ Known limits:
 
 Clicking the Grok Bot bar opens its weekly pane: the current value, when it resets, how old the reading is (dimmed with a note when it is more than 60 minutes old), a history chart with 24h, 7d, 30d and All, and the Windows, Avg peak, Max peak and Hit rate numbers.
 
+#### Grok Bot live usage (sign in once)
+
+To keep the Grok Bot bar current while the app is closed, sign in once: **Settings > Display > Grok Bot live usage >
+Sign in**. Your browser opens Grok Bot's sign-in page (on cursor.com, because Grok Bot runs on Cursor's service). When
+you finish there, aiTrack makes a key for itself named "aiTrack - <your computer>", good for 90 days, and from then on
+reads the weekly meter from Grok Bot's server every 5 minutes. The tooltip then says "Read live from Grok Bot's server".
+
+- It is the same meter the app shows as "Weekly Grok Bot Limit" (on The X Subscription, the shared weekly pool), not
+  Cursor's monthly plan meter.
+- The key is kept in your system's secret store: Windows Data Protection (an encrypted file in `.aitrack` only your
+  Windows account can open), the macOS login Keychain (item "aiTrack Grok Bot key"), or on Linux the Secret Service
+  (GNOME Keyring or KWallet, through `secret-tool`; install `libsecret-tools` if sign-in says it is missing). It is
+  never written to a plain file, a log or the history.
+- **Sign out** forgets the key on this computer. The key stays listed in your account's API keys until it expires or
+  you delete it there.
+- If the server does not answer, or you never sign in, the bar reads the app's cache file as described above. When the
+  key expires or is removed, the row says so and offers **Sign in again**.
+
+The idea of signing in on the web to make a key comes from [T3 Code](https://github.com/pingdotgg/t3code) (MIT
+license); aiTrack's code for it is its own.
+
 ### ChatGPT (Codex)
 
 The ChatGPT block shows the Codex limits of your ChatGPT plan. Codex is OpenAI's coding agent (the Codex app, the Codex CLI and the IDE extension), included in ChatGPT plans, and it shares one usage pool with ChatGPT. The block shows the **Codex work limits**, the same numbers as Codex's own Settings > Usage page: a **Session** bar (the
@@ -308,8 +334,9 @@ is billed in Google Cloud. When agy lists no limits and its own log says it sign
 says **Likely enterprise account** after its name; otherwise its tooltip says "No usage data from Antigravity". The
 last reading stays either way.
 
-aiTrack runs `agy -p /usage --output-format json` in the background at each update (at least every 15 minutes, even
-when the refresh interval is longer, and when you press refresh). That is `agy`'s own read-only usage command: it sends no prompt and uses no quota. aiTrack
+aiTrack runs `agy -p /usage --output-format json` in the background every 15 minutes, whatever the refresh interval,
+and when you press refresh. On Windows it runs on a hidden desktop of aiTrack's own, so no window that agy or its
+updater opens can show up or take your keyboard focus. That is `agy`'s own read-only usage command: it sends no prompt and uses no quota. aiTrack
 never reads Antigravity's sign-in, which stays in your system's credential store.
 
 The Gemini block appears when `agy` is installed: `C:\Users\<you>\AppData\Local\agy\bin\agy.exe` on Windows,
@@ -732,15 +759,16 @@ aiTrack keeps its own files in `C:\Users\<you>\.aitrack\` (written `~/.aitrack`)
 | `usage-grok.jsonl` | Grok readings |
 | `usage-codex.jsonl` | Codex readings |
 | `usage-antigravity.jsonl` | Gemini (Antigravity) readings |
-| `usage-grok-bot.jsonl` | Grok Bot weekly readings (records with a `bot_weekly` field), appended when the value changes and at most every 15 minutes otherwise |
+| `usage-grok-bot.jsonl` | Grok Bot weekly readings (records with a `bot_weekly` field), appended when the value changes and at most every 15 minutes otherwise; live readings say `"source": "grok-bot-live"` |
+| `grok-bot-key.dpapi` | Windows only, after a Grok Bot sign-in: aiTrack's key, encrypted with Windows Data Protection for your account (on a Mac and Linux the key is in the Keychain or Secret Service instead) |
 | `*.jsonl.bak` | the history file as it was before the last cleanup (replaced at the next one) |
-| `*.jsonl.corrupt` | unreadable lines set aside by a cleanup, if there were any |
+| `*.jsonl.corrupt` | unreadable lines set aside by a cleanup, if there were any; at 1 MB it moves to `*.jsonl.corrupt.1` and a new one starts |
 | `settings.json` | your settings, including the local API's (on/off, the key, this computer's id, addresses you added and computers found); aiTrack 0.6.16 and older kept those in `api.json`, which is moved in at the next start |
 | `alerts.json`, `alerts-grok.json`, `alerts-codex.json`, `alerts-antigravity.json` | which alerts were already sent |
 | `transcript-index.json` | a summary of the transcript files for the Stats view |
 | `pricing-cache.json` | the downloaded price list |
 | `pricing-overrides.json` | optional: your own prices (you create it) |
-| `notify.log`, `launch.log` | short logs for notification and launch problems |
+| `notify.log`, `launch.log` | short logs for notification and launch problems; at 1 MB each moves to `notify.log.1` / `launch.log.1` (replacing the older copy) and a new one starts |
 | `toast-icons\` | the logos used in notifications |
 | `aitrack.lock`, `aitrack.pid` | make sure only one window runs |
 

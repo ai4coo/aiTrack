@@ -30,9 +30,14 @@ Only these requests, over HTTPS, and only when needed:
   file on your computer has a recent reading.
 - `cli-chat-proxy.grok.com`: the Grok billing question, with the sign-in the Grok CLI stored.
 - `chatgpt.com`: the Codex usage question, with the sign-in Codex stored.
+- `api2.cursor.sh` (Grok Bot's service), only after you sign in under Settings > Display > Grok Bot live usage: the
+  sign-in itself, making aiTrack's key, and every 5 minutes the Grok Bot weekly usage question with that key. The key
+  is kept in your system's secret store (Windows Data Protection, macOS Keychain or Linux Secret Service), never in a
+  plain file. Signing in opens `cursor.com` in your browser. Like any secret-store item made by a command-line tool,
+  other programs running under your own account can read it; other accounts cannot.
 - `raw.githubusercontent.com`: a download of the public model price list, about once a day.
 
-Sign-in tokens go only to the first three hosts, are read fresh for each request, and are never written to a file or a
+Sign-in tokens go only to the first four hosts, are read fresh for each request, and are never written to a file or a
 log by aiTrack. Starting the Grok CLI (the Refresh button) makes that CLI contact xAI as it normally does, and running
 `agy -p /usage` makes Antigravity ask Google for your usage, as its own usage page does.
 

@@ -54,12 +54,13 @@ own command-line tool for Gemini's numbers. It only talks to the internet when
 those files have nothing recent (see [Files and privacy](#12-files-and-privacy)). A tool's block appears only
 when that tool is installed.
 
-> **Keep the tool running for fresh numbers.** Claude's numbers come from the Claude desktop app's cache, which
-> only updates while the Claude app is running and talking to Claude. With the app closed, aiTrack keeps showing
-> the last value with the amber age chip (dimmed after 60 minutes), and the status bar says the app is not running.
+> **Claude needs the Claude CLI signed in once.** Every 15 minutes aiTrack quietly asks the installed Claude CLI
+> for your plan usage (no window, no prompt, nothing counted against your limits). Sign in to the Claude CLI once on each
+> computer (run `claude` and log in in the browser); after that aiTrack keeps it fresh by itself. Without the Claude
+> CLI, Claude's numbers come from the Claude desktop app's files, which only update while the app is running, and
+> which the Windows app no longer lets other programs read (see [Claude](#claude)).
 > Grok's numbers update on the normal timer; when the Grok sign-in runs out, aiTrack starts the Grok CLI briefly by itself
-> (at most every 30 minutes) to renew it, as the **Refresh** button in the header does. To keep Claude live without
-> the desktop app, sign in to Claude Code (run `claude`, then `/login`) so the usage-service fallback can work.
+> (at most every 30 minutes) to renew it, as the **Refresh** button in the header does.
 
 Release status: you can download a Windows installer, a Mac disk image or a Linux `.deb` (see
 [section 3](#3-install-and-run)). aiTrack is released under the MIT License with the Commons Clause License Condition v1.0 (see
@@ -74,7 +75,8 @@ comes mainly from it.
   session. GNOME on Wayland is the main target; X11 also works. Notifications need `notify-send` (package
   `libnotify-bin`).
 - At least one of the tools it tracks, already installed and signed in:
-  - **Claude**: the Claude desktop app, or Claude Code.
+  - **Claude**: the Claude CLI (`claude`, also called Claude Code), signed in once. The Claude desktop app alone
+    still works on a Mac and Linux.
   - **Grok**: the Grok command-line tool (the "Grok CLI"). See [section 5](#5-grok-needs-the-grok-cli).
   - **ChatGPT**: the Codex app or the Codex CLI, signed in with your ChatGPT account (see [ChatGPT (Codex)](#chatgpt-codex)).
   - **Gemini**: the Google Antigravity CLI (`agy`), signed in with your Google account (see [Gemini (Antigravity)](#gemini-antigravity)).
@@ -88,13 +90,14 @@ are for Windows; the Mac steps are in [Install on a Mac](#install-on-a-mac) and 
 ### Download and install (Windows)
 
 Go to the **Releases** page of the repository (https://github.com/ai4coo/aiTrack/releases) and open the newest
-release (the one marked **Latest**). Releases marked "Pre-release" are early builds that change faster. Under **Assets** the Windows file is
-**`aiTrack-Setup-<version>-win-x64-msi.zip`**: the installer inside a zip, with this README (`README.md`, and
-`README.pdf` to read offline), `LICENSE` and the pictures in `docs\img`. Unzip it and double-click
-`aiTrack-Setup-<version>-win-x64.msi`. It installs aiTrack for all users in `C:\Program Files\aiTrack`, adds Start
-menu and desktop shortcuts, and asks for administrator permission. Accept the license (MIT with the Commons Clause),
-pick the folder, and click **Install**. On the last page, **Run after install?** is ticked: leave it ticked to start
-aiTrack at once.
+release (the one marked **Latest**). Under **Assets**, the Windows file is:
+
+- **`aiTrack-Setup-<version>-win-x64-msi.zip`**: the installer inside a zip, with this README (`README.md`, and
+  `README.pdf` to read offline), `LICENSE` and the pictures in `docs\img`. Unzip it and double-click
+  `aiTrack-Setup-<version>-win-x64.msi`. It installs aiTrack for all users in `C:\Program Files\aiTrack`, adds Start
+  menu and desktop shortcuts, and asks for administrator permission. Accept the license (MIT with the Commons Clause),
+  pick the folder, and click **Install**. On the last page, **Run after install?** is ticked: leave it ticked to start
+  aiTrack at once.
 
 **"Windows protected your PC" (SmartScreen).** These builds are not code-signed yet, so Windows shows the
 publisher as "Unknown". If you trust the download:
@@ -103,7 +106,7 @@ publisher as "Unknown". If you trust the download:
 2. Click **Run anyway**.
 
 (For the MSI, the permission window then says "Unknown publisher"; click **Yes**.) Each release lists SHA256
-checksums in its notes. To compare: `Get-FileHash .\aiTrack-Setup-<version>-win-x64-msi.zip` in PowerShell.
+checksums in its notes and in `SHA256SUMS-win.txt`. To compare: `Get-FileHash .\aiTrack-Setup-<version>-win-x64-msi.zip` in PowerShell.
 
 **Windows Security may block the download.** In October 2026 Microsoft Defender began flagging the unsigned Windows
 downloads (and an installed copy) as `Trojan:Win32/Cloxer`. I believe this is a false positive: the same code built on
@@ -188,29 +191,38 @@ aiTrack never asks you to paste a key. It uses what the tools have already store
 Claude shows two bars: **Session** (5 hours) and **Weekly** (7 days). Each poll tries these sources in this
 order and uses the first one that is recent:
 
-1. **Claude desktop app cache.** The desktop app keeps its last "usage" answer in its own cache folder. This has
+1. **The Claude CLI.** Every 15 minutes aiTrack starts the installed Claude CLI in the background, with no window,
+   and asks it only for your plan usage, the same way T3 Code does. No prompt is sent, so nothing counts against
+   your limits, and hooks and MCP servers are switched off for that run. The Claude CLI answers with the session, weekly and
+   per-model limits and their reset times, and renews its own sign-in while doing so. aiTrack looks for it on PATH
+   and in `~/.local/bin` (where its installer puts it, also when that folder is not on PATH). If the Claude CLI is
+   installed but was never signed in, it answers without limits (it never opens a browser in this mode) and aiTrack
+   says **Sign in to the Claude CLI once to get Claude usage**. Without the Claude CLI this step is skipped.
+2. **Claude desktop app cache.** The desktop app keeps its last "usage" answer in its own cache folder. This has
    the percentages and the reset times, and needs no login. The folder is `%APPDATA%\Claude`, or for the
    Microsoft Store version `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude`. Claude app 4.23 and
    later keep it in `%LOCALAPPDATA%\Claude-Data\claude_*` instead. On a Mac it is
    `~/Library/Application Support/Claude`. On Linux it is `$XDG_CONFIG_HOME/Claude`, else `~/.config/Claude` (Flatpak
-   and Snap folders are also checked).
-2. **Claude desktop app history.** A second file of the app (`plan-usage-history.json`). It has percentages but no
+   and Snap folders are also checked). **Windows:** since the December 2026 Claude app (19.9903) the cache is kept
+   in a new format whose files stay locked while the app runs, so this source finds nothing on Windows; the Claude
+   CLI (source 1) takes its place.
+3. **Claude desktop app history.** A second file of the app (`plan-usage-history.json`). It has percentages but no
    reset times, so aiTrack carries the reset time over from an earlier reading (see
    [Reading the window](#6-reading-the-window)).
-3. **Claude Code's `~/.claude.json`.** A saved usage figure, used only if it belongs to the account that is
+4. **The Claude CLI's `~/.claude.json`.** A saved usage figure, used only if it belongs to the account that is
    signed in.
-4. **The Claude usage service.** As a last resort aiTrack asks the same online service that Claude Code's `/usage`
-   command uses, with the sign-in Claude Code stored in `~/.claude/.credentials.json`. This is the only source that
-   needs the internet. It is asked only when none of the files above has a recent reading.
+5. **The Claude usage service.** As a last resort aiTrack asks the same online service that the Claude CLI's `/usage`
+   command uses, with the sign-in the Claude CLI stored in `~/.claude/.credentials.json`. It is asked only when none
+   of the sources above has a recent reading.
 
-**The Claude desktop app has to be running** for sources 1 and 2 to update: its cache and history only change while
-the app is open and talking to Claude. With it closed, aiTrack keeps the last value with the age chip. Signing in to
-Claude Code (`claude`, then `/login`) lets source 4 take over.
+**Without the Claude CLI, the Claude desktop app has to be running** for sources 2 and 3 to update: its cache and
+history only change while the app is open and talking to Claude. With it closed, aiTrack keeps the last value with
+the age chip.
 
 **On a Mac** the Claude app also has to be running. As far as I have seen, the cache changes only when the Claude app
 itself fetches your usage (for example when you open its usage page), so the numbers can be old even while the app
 is open. That is what I observed, not something Claude promises. If the bars show dashes or an old value, open the
-usage page in the Claude app and press **Refresh now**. Source 4 reads `~/.claude/.credentials.json`, and on a Mac
+usage page in the Claude app and press **Refresh now**. Source 5 reads `~/.claude/.credentials.json`, and on a Mac
 also the Keychain item "Claude Code-credentials" (macOS may ask you to allow it).
 
 **Your Claude plan** (Pro, Max, Team or Enterprise) shows in the row tooltips as "Plan: Max". It comes from the
@@ -284,7 +296,7 @@ Clicking the Grok Bot bar opens its weekly pane: the current value, when it rese
 To keep the Grok Bot bar current while the app is closed, sign in once: **Settings > Display > Grok Bot live usage >
 Sign in**. Your browser opens Grok Bot's sign-in page (on cursor.com, because Grok Bot runs on Cursor's service). When
 you finish there, aiTrack makes a key for itself named "aiTrack - <your computer>", good for 90 days, and from then on
-reads the weekly meter from Grok Bot's server every 5 minutes. The tooltip then says "Read live from Grok Bot's server".
+reads the weekly meter from Grok Bot's server every 15 minutes. The tooltip then says "Read live from Grok Bot's server".
 
 - It is the same meter the app shows as "Weekly Grok Bot Limit" (on The X Subscription, the shared weekly pool), not
   Cursor's monthly plan meter.
@@ -638,10 +650,10 @@ At the bottom: **Back**, a **Help** link (it opens this page), and the build lin
 
 **General**
 
-- **Update frequency**: **1 min**, **5 min**, **15 min** (the default) or **1 hour**. This is how often the online
-  check runs. The online check is the Claude usage service, Grok billing and ChatGPT usage, and it is only asked when no file on
-  your PC has a recent reading. Every minute may hit rate limits.
-- **Custom (minutes)**: any number of minutes, 1 to 1440.
+- **Update frequency**: **15 min** (the default) or **1 hour**. This is how often the online checks run: the
+  Claude CLI, Grok billing, ChatGPT usage and the Grok Bot live meter (Gemini always runs every 15 minutes).
+  Checks never run more often than every 15 minutes; a setting saved by an older version below that is raised to 15.
+- **Custom (minutes)**: any number of minutes, 15 to 1440.
 - **Local refresh (seconds)**: how often aiTrack re-reads the files of the Claude app. Default 60, allowed 15 to 600.
 - **Start with Windows** (on a Mac or Linux **Start at login**): start aiTrack when you sign in.
 
@@ -797,8 +809,10 @@ usage command, and when that lists no limits it reads one word from agy's newest
 
 ### What leaves your PC
 
-- To `api.anthropic.com`: the Claude usage question, with your Claude Code sign-in. Only when no file on your PC
-  has a recent reading.
+- The Claude CLI (started by aiTrack every 15 minutes) asks Anthropic for your plan usage with its own sign-in.
+  aiTrack sends nothing itself for this and never sees the sign-in.
+- To `api.anthropic.com`: the Claude usage question, with the Claude CLI's sign-in. Only when no other Claude
+  source has a recent reading.
 - To `cli-chat-proxy.grok.com`: the Grok billing question, with the sign-in the Grok CLI stored.
 - To `chatgpt.com`: the ChatGPT usage question, with the sign-in Codex stored.
 - To `raw.githubusercontent.com`: a download of the public price list, about once a day.
@@ -828,11 +842,16 @@ crates it is built from are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTIC
 
 **The Claude bars are dimmed, or show dashes and "No current data".**
 No source has given a new reading for a while, so aiTrack shows the last value dimmed; once that window has reset,
-the row shows dashes. The most common reason is that the Claude desktop app is closed. Open it (or use Claude
-Code), then press **Refresh now**. Hover the status line for the full reason.
+the row shows dashes. The most common reason is that the Claude CLI is not installed or not signed in: run `claude`
+once and log in. Without the Claude CLI, the Claude desktop app has to be open. Then press **Refresh now**. Hover the
+status line for the full reason.
+
+**"sign in to the Claude CLI".**
+The Claude CLI is installed but has never been signed in on this computer. Run `claude` once and log in in the
+browser; the next check (within 15 minutes, or **Refresh now**) shows the numbers.
 
 **"login expired" or "login rejected".**
-For Claude: open Claude Code once so it renews its sign-in. For Grok: run `grok` once, or press the **Refresh now** button in the header.
+For Claude: run the Claude CLI (`claude`) once so it renews its sign-in. For Grok: run `grok` once, or press the **Refresh now** button in the header.
 
 **There is no Grok block.**
 Grok needs the Grok CLI (see [section 5](#5-grok-needs-the-grok-cli)). Check that the folder `C:\Users\<you>\.grok`
@@ -1072,6 +1091,8 @@ Limits you should know about:
   stalls that one read for about 10 seconds only; the other Claude sources keep working.
 - **It relies on files and services that Claude, Grok and Codex do not document.** If one of them changes them, a number
   can disappear until aiTrack is updated. `aitrack --sources` helps to see what changed.
+- **On Windows the Claude desktop app's cache cannot be read** since the December 2026 app (its new cache files are
+  locked). Claude's numbers then need the Claude CLI.
 - **Claude's desktop cache can only be read when it is plain, gzip, deflate or zstd.** A cache entry compressed
   with brotli cannot be read.
 - **Grok needs the Grok CLI** (section 5). The Grok desktop apps alone are not enough.
@@ -1202,7 +1223,7 @@ then more tools (Codex and Gemini are in).
   that replace the endpoints or the Grok program and its arguments (`AITRACK_USAGE_URL`, `AITRACK_GROK_URL`,
   `AITRACK_GROK_CMD`, `AITRACK_GROK_REFRESH_ARGS`) are test hooks: they only work in builds made with the
   `test-hooks` feature (`cargo test` turns it on; a normal build or release build ignores them).
-- `AITRACK_SOURCES=desktop-cache,desktop-history,claude-json,oauth` restricts/reorders the sources below.
+- `AITRACK_SOURCES=claude-cli,desktop-cache,desktop-history,claude-json,oauth` restricts/reorders the sources below.
 
 ### Projects (token / cost usage)
 
@@ -1266,6 +1287,13 @@ only their marks are missing.
 
 Every poll tries these in order and uses the first reading that is fresh (at most 2 hours old):
 
+0. **claude-cli**: the installed Claude CLI, started hidden in its SDK stream mode
+   (`--input-format stream-json --output-format stream-json --no-session-persistence --strict-mcp-config
+   --setting-sources user --settings {"disableAllHooks":true}`, with `DISABLE_AUTOUPDATER=1`). aiTrack writes two
+   control requests, `initialize` and `get_usage`, never a user message, and reads the `rate_limits` of the answer
+   (same shape as the usage endpoint's body). A live source: only on full polls, at most every 5 minutes, ended
+   after 45 s. Skipped without an error row when the Claude CLI is not installed. A Chromium SQL cache
+   (`Cache_Data/index` starting with `SQLCacheWal`) is reported by desktop-cache as unreadable.
 1. **desktop-cache**: the Claude desktop app's Chromium HTTP cache (`<data dir>\Cache\Cache_Data`) holds the
    last response of `claude.ai/api/organizations/<org>/usage`: fresh percentages **and reset times**, no login
    needed. Both Chromium cache layouts are read (blockfile `index`/`data_N`/`f_*`, and the simple cache
@@ -1277,7 +1305,7 @@ Every poll tries these in order and uses the first reading that is fresh (at mos
    only when newer than the cache; otherwise it is just imported.
 3. **claude-json**: `cachedUsageUtilization` in `~/.claude.json` (with reset times); ignored when it belongs to a
    different account than `oauthAccount`.
-4. **oauth**: the usage endpoint with Claude Code's token from `~/.claude/.credentials.json` (last resort).
+4. **oauth**: the usage endpoint with the Claude CLI's token from `~/.claude/.credentials.json` (last resort).
 
 The data directory is `%APPDATA%\Claude\`, every Microsoft Store install at
 `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\`, every `%LOCALAPPDATA%\Claude-Data\claude*\`
@@ -1303,7 +1331,7 @@ status line says "Last sample N min ago (app not running?)". If every source fai
 each one failed. `aitrack --sources` shows, per source, what was found (paths, counts, field names, ages and the
 percentages; never ids, tokens or response bodies).
 
-Records stay schema `v: 1`; new optional fields are `source` (`desktop-cache` | `desktop-history` | `claude-json` | `oauth`),
+Records stay schema `v: 1`; new optional fields are `source` (`claude-cli` | `desktop-cache` | `desktop-history` | `claude-json` | `oauth`),
 `observed_at` (time of the underlying sample) and `backfill`. 
 
 ### Grok (second vendor)

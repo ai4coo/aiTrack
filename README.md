@@ -204,8 +204,9 @@ order and uses the first one that is recent:
    later keep it in `%LOCALAPPDATA%\Claude-Data\claude_*` instead. On a Mac it is
    `~/Library/Application Support/Claude`. On Linux it is `$XDG_CONFIG_HOME/Claude`, else `~/.config/Claude` (Flatpak
    and Snap folders are also checked). **Windows:** since the December 2026 Claude app (19.9903) the cache is kept
-   in a new format whose files stay locked while the app runs, so this source finds nothing on Windows; the Claude
-   CLI (source 1) takes its place.
+   in a new format (an SQL cache) whose files stay locked while the app runs. aiTrack reads it whenever the app is
+   closed, which gives the numbers from the moment the app was closed; while the app runs, the Claude CLI
+   (source 1) takes its place.
 3. **Claude desktop app history.** A second file of the app (`plan-usage-history.json`). It has percentages but no
    reset times, so aiTrack carries the reset time over from an earlier reading (see
    [Reading the window](#6-reading-the-window)).
@@ -1091,8 +1092,8 @@ Limits you should know about:
   stalls that one read for about 10 seconds only; the other Claude sources keep working.
 - **It relies on files and services that Claude, Grok and Codex do not document.** If one of them changes them, a number
   can disappear until aiTrack is updated. `aitrack --sources` helps to see what changed.
-- **On Windows the Claude desktop app's cache cannot be read** since the December 2026 app (its new cache files are
-  locked). Claude's numbers then need the Claude CLI.
+- **On Windows the Claude desktop app's cache can only be read while the app is closed** since the December 2026
+  app (its new cache files are locked while it runs). Claude's numbers then need the Claude CLI.
 - **Claude's desktop cache can only be read when it is plain, gzip, deflate or zstd.** A cache entry compressed
   with brotli cannot be read.
 - **Grok needs the Grok CLI** (section 5). The Grok desktop apps alone are not enough.
@@ -1292,12 +1293,15 @@ Every poll tries these in order and uses the first reading that is fresh (at mos
    --setting-sources user --settings {"disableAllHooks":true}`, with `DISABLE_AUTOUPDATER=1`). aiTrack writes two
    control requests, `initialize` and `get_usage`, never a user message, and reads the `rate_limits` of the answer
    (same shape as the usage endpoint's body). A live source: only on full polls, at most every 5 minutes, ended
-   after 45 s. Skipped without an error row when the Claude CLI is not installed. A Chromium SQL cache
-   (`Cache_Data/index` starting with `SQLCacheWal`) is reported by desktop-cache as unreadable.
+   after 45 s. Skipped without an error row when the Claude CLI is not installed.
 1. **desktop-cache**: the Claude desktop app's Chromium HTTP cache (`<data dir>\Cache\Cache_Data`) holds the
    last response of `claude.ai/api/organizations/<org>/usage`: fresh percentages **and reset times**, no login
    needed. Both Chromium cache layouts are read (blockfile `index`/`data_N`/`f_*`, and the simple cache
-   `<hex>_0` files); bodies may be plain, gzip, deflate or zstd (brotli is not supported). Files are opened
+   `<hex>_0` files), and so is Chromium's SQL cache (`Cache_Data/index` starting with `SQLCacheWal`, SQLite
+   databases `sqldb0`, `sqldb1`, ... and their `-wal` files, read with aiTrack's own small read-only SQLite
+   reader, no SQLite library). The SQL cache files are locked while the Claude app runs; then they are skipped
+   quietly and read again once the app is closed. Bodies may be plain, gzip, deflate or zstd (brotli is not
+   supported). Files are opened
    read-only (retried once if locked) and size-capped; nothing in the app's folders is ever written or
    deleted. Only the usage entry of the organization seen in the history file is used (orgs are never mixed).
 2. **desktop-history**: the app's own `plan-usage-history.json`. It holds the 5-hour and 7-day used
